@@ -1,0 +1,9 @@
+result
+result-*
+.direnv/
+.DS_Store
+
+# Never commit a key or decrypted secrets. secrets.yaml is encrypted, so it belongs here.
+key.txt
+*.agekey
+*.dec.yaml

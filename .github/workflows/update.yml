@@ -1,0 +1,45 @@
+# Every Monday: opens a pull request with the newest packages. docs/updates.md says what to
+# do with it. Nothing changes on your machines until you run `nix run .#apply`.
+#
+# Needs, in your repo's Settings > Actions > General: "Allow GitHub Actions to create and
+# approve pull requests".
+name: Weekly update
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # to start the Check workflow
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+      - run: nix flake update
+      - id: pr
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          add-paths: flake.lock
+          branch: update/weekly
+          delete-branch: true
+          commit-message: Update packages
+          title: Update packages
+          body: |
+            When the **Check** run on this branch is green, merge this. Then, on your server, in the repo's folder:
+
+            ```bash
+            git pull && nix run .#apply
+            ```
+      # GitHub doesn't start other workflows for pull requests made by a workflow.
+      - if: steps.pr.outputs.pull-request-operation == 'created' || steps.pr.outputs.pull-request-operation == 'updated'
+        run: gh workflow run check.yml --repo "$GITHUB_REPOSITORY" --ref update/weekly
+        env:
+          GH_TOKEN: ${{ github.token }}

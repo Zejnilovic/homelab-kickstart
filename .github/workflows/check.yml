@@ -1,0 +1,58 @@
+# Checks every change: the files, the tests, and that each of your machines can be built. It
+# never touches your machines: that is `nix run .#apply`.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+      - run: nix develop --command statix check .
+      - run: nix develop --command deadnix --fail .
+      - run: nix develop --command actionlint
+      - run: nix fmt -- --ci
+      - run: nix build --no-link .#apply .#secrets .#checks.x86_64-linux.messages
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [quick-start, everything]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+      - run: nix build --no-link --print-build-logs ".#checks.x86_64-linux.${{ matrix.test }}"
+
+  machines:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: DeterminateSystems/determinate-nix-action@cd3e3d6d91e9e7ba9b416a3ad5e5ea1fbc2c072f # v3.25.0
+      # Only in the kickstart itself. In your copy, these files are filled in.
+      - name: Fill in the example if home.nix is still empty
+        run: |
+          if grep -q 'user = "";' home.nix; then
+            cp tests/example/home.nix home.nix
+            cp tests/example/hardware.nix machines/server/hardware.nix
+          fi
+      - name: Build every machine
+        run: |
+          for machine in machines/*/; do
+            name="$(basename "$machine")"
+            nix build --no-link --print-build-logs ".#nixosConfigurations.$name.config.system.build.toplevel"
+          done
