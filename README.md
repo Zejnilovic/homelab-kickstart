@@ -1,29 +1,84 @@
 # homelab-kickstart
 
-A starting point for a home server that is:
+Turn a spare PC into a home server that blocks ads for the whole house and runs your own apps: recipes, documents, an inventory and more. You copy this repo, read it, and change it as you like.
 
-- **Small.** You can read all of it in an evening.
-- **Explained.** Every file says what it does, what it needs and why.
-- **Yours.** You copy it, and from then on you change it as you like.
+[What you get](#what-you-get) · [Why use it](#why-use-it) · [Reasons not to](#reasons-not-to) · [What you need](#what-you-need) · [Quick start](#quick-start) · [Change something](#change-something)
 
-It is **not** a product or a framework. Nothing here updates your copy, and nobody but you has access to your server.
+<img src="docs/images/start-page.png" width="480" alt="The start page with everything switched on, a list of links: Documents, Image tools, Inventory, Monitoring, PDF tools, Recipes and Sign-in.">
 
-It turns a spare PC into a server with ad blocking for the whole house, a start page and a recipe app. More is one line away: documents, an inventory, PDF and image tools, backups, alerts on your phone, access from outside, and signing in with a passkey.
+*The start page with everything switched on. On the first day, it shows only Recipes.*
 
-It is built on [NixOS](https://nixos.org), a Linux system described by text files. The files in this repo *are* the server: if it breaks, you go back to the version before; if it dies, you make the same one again.
+## What you get
 
-## Is it for you?
+### On from the start
 
-| You need | |
+- **Ad blocking** for every device that uses the server's DNS: try it on one, then switch the whole house. It blocks trackers too.
+- **Recipes**, meal plans and shopping lists, with [Mealie](https://mealie.io).
+- **A start page** with links to all your apps, each with a name of its own, such as `recipes.home.arpa`.
+- **A safe base.** Nothing is open to the internet, connections to the apps are encrypted, and only your SSH key gets into the server over the network.
+- **Undo.** If a change breaks something, one command brings back the version before.
+- **A restart by itself** after a freeze, if the PC has a hardware timer for it.
+
+### Switch on when you want it
+
+For most of these, remove the `#` in front of a line and run one command. The guide says if there is more to do.
+
+| | What it does | Needs |
+|---|---|---|
+| [Backups](docs/backup.md) | Every night, encrypted, with older versions to go back to | A USB disk, a NAS or online storage |
+| [Alerts](docs/alerts.md) | A message on your phone when something fails, or when it's time to update | The free ntfy app |
+| [Documents](docs/apps.md#paperless-documents) | Scanned papers you can search, with Paperless | 1 to 3 GB of memory |
+| [Inventory](docs/apps.md#homebox-inventory) | What you own, with receipts and manuals, with Homebox | |
+| [PDF and image tools](docs/apps.md#pdf-tools-and-image-tools) | Merge, split, shrink and convert, without sending files anywhere | |
+| [Access from outside](docs/tailscale.md) | Your apps when you aren't at home, on your own devices only | A free Tailscale account |
+| [Your own domain](docs/https.md) | No more certificate warnings in the browser | About 10 € a year |
+| [Passkeys](docs/sign-on.md) | One sign-in for recipes, documents and inventory, with a fingerprint, face or PIN | Your own domain |
+| [Charts](docs/monitoring.md) | The server's load, memory, disk and temperature | |
+| [Other devices](docs/other-devices.md) | A name and a link for your NAS, printer or Home Assistant | |
+| [An encrypted disk that unlocks itself](docs/disk-encryption.md) | Protects your data if someone takes the PC | A TPM 2 chip, and encryption chosen when you install |
+
+It also works with [more than one machine](docs/more-machines.md), and you can [add any other app](docs/add-an-app.md). There is no photo library, file sharing, media server or smart home in it.
+
+## Why use it
+
+- **You can understand all of it.** Every file is short and says what it does, what it needs and why. You can read the whole repo in an evening.
+- **The files are the server.** It is built on [NixOS](https://nixos.org), a Linux system described by text files. Nothing is set up by hand and forgotten: what runs, and in which version, is written down here.
+- **Mistakes are cheap.** Every version of the last month is kept, and you can start an older one even if the newest doesn't start. Your apps' data isn't part of that; that is what backups are for.
+- **A dead PC isn't the end.** Install the same server on another one, and bring back the data from the backup.
+- **The parts fit together.** One file for an app brings its address, its link on the start page, its backup and its sign-in.
+- **It is tested.** Every change here starts the whole setup in virtual machines, and checks the names, pages, alerts and restoring a backup. Your copy can do the same.
+- **An AI can help you well.** The setup is all text, and [AGENTS.md](AGENTS.md) tells the assistant how it works, what to ask you, and what it must never touch.
+- **It is yours.** Nothing here updates your copy, and nobody but you has access to your server.
+
+## Reasons not to
+
+- **The house will depend on it.** Once your router uses it for DNS, there is no internet while the server is off. [Going back](docs/dns.md#go-back) takes a few minutes.
+- **You are the support.** When it breaks, the others at home come to you.
+- **You work with text files and a terminal.** There is no web page where you install apps by clicking.
+- **Updates are your job:** two commands once a month, and a new NixOS release twice a year.
+- **It isn't for the internet or for work.** It is made for your home network, not for anything others depend on for their job.
+
+Something else may suit you better:
+
+- **Docker Compose on Debian or Ubuntu**, if you already know it and it works for you. Most apps come with instructions for it, and there is no Nix to learn. What you gain here is that the whole machine is written down, not only the apps, and that you can go back.
+- **A NAS such as Synology, or a system such as Umbrel or CasaOS**, if you'd rather click than edit files, or mainly want a place for photos and files.
+
+## What you need
+
+| | |
 |---|---|
-| A PC you can wipe | 64-bit Intel or AMD, from about 2012 on, with 4 GB of memory (8 GB for documents) and a 60 GB disk. A mini PC is ideal |
-| A network cable to your router | Wi-Fi works, but not well enough for the house's DNS |
-| A GitHub account | For your private copy of this repo |
-| An afternoon, and some curiosity | You don't have to know Nix. An AI assistant helps a lot, and [AGENTS.md](AGENTS.md) tells it how |
+| **A PC you can wipe** | 64-bit Intel or AMD with UEFI, from about 2012 on, with 4 GB of memory (8 GB for documents) and a 60 GB disk. A mini PC is ideal |
+| **To install** | A USB stick, and a screen and keyboard for the PC |
+| **A network cable to your router** | Wi-Fi works, but not well enough for the house's DNS |
+| **Your router's settings** | To give the server a fixed address |
+| **A laptop** | To use the server and to change it |
+| **A GitHub account** | For your private copy of this repo |
+| **Time** | An afternoon to start, then a little every month |
+| **Money** | Nothing besides the PC and its electricity. A domain and online backups cost extra, if you want them |
 
-Don't use it for something others depend on for their work, and don't open it to the internet: it is made for your home network.
+You don't have to know Nix.
 
-**Working with an AI?** Give it your copy of this repo and say: "Read AGENTS.md, then help me set up my server."
+**Not sure whether it's for you?** Give this page to an AI assistant, tell it what you'd like to have at home and which PC you have, and ask. Once you have your copy, say: "Read AGENTS.md, then help me set up my server."
 
 ## Quick start
 
@@ -123,15 +178,11 @@ Nothing here is open to the internet, only your SSH key gets into the server, an
 
 In this order:
 
-| | Why | |
-|---|---|---|
-| 1 | **Backups** | Before any app holds something you'd miss | [docs/backup.md](docs/backup.md) |
-| 2 | **Alerts** | So that you know when something fails, backups included, or when it's time to update | [docs/alerts.md](docs/alerts.md) |
-| 3 | **Your own domain** | No more warnings in the browser. About 10 € a year | [docs/https.md](docs/https.md) |
-| 4 | **Apps** | Documents, inventory, PDF and image tools | [docs/apps.md](docs/apps.md) |
-| 5 | **Access from outside** | On your own devices only | [docs/tailscale.md](docs/tailscale.md) |
-
-And if you want them: [charts of the server's load](docs/monitoring.md), [one sign-in with a passkey for all apps](docs/sign-on.md), [names for other devices](docs/other-devices.md), [a second machine](docs/more-machines.md), [an app of your own choice](docs/add-an-app.md).
+1. [Backups](docs/backup.md), before any app holds something you'd miss.
+2. [Alerts](docs/alerts.md), so that you know when something fails, backups included, or when it's time to update.
+3. [Your own domain](docs/https.md), if the warnings in the browser bother you.
+4. [More apps](docs/apps.md).
+5. [Access from outside](docs/tailscale.md).
 
 **Nothing updates by itself.** Once a month, install [updates](docs/updates.md).
 
@@ -152,4 +203,4 @@ And if you want them: [charts of the server's load](docs/monitoring.md), [one si
 ## Good to know
 
 - **Copies don't follow the kickstart.** Packages, with their security fixes, come from NixOS, not from here. If this repo gets something you like, copy the file.
-- **It is shared as it is.** It runs a real home, but it comes without support or warranty: [LICENSE](LICENSE).
+- **It is shared as it is.** It grew out of a setup that runs a real home, but it comes without support or warranty: [LICENSE](LICENSE).
